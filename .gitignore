@@ -44,7 +44,3 @@ build/
 .bsp/
 .metals/
 .bloop/
-
-### Local login data ###
-/data/users.csv
-/data/staff.csv
