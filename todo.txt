@@ -1,0 +1,23 @@
+admin: 登录，查看积分榜，按轮次查看比赛，按球队查看比赛，查看射手榜，开始新赛季
+referee：登录，查看积分榜，按轮次查看比赛，按球队查看比赛，查看射手榜，录入负责的比赛结果
+manager：登录，查看积分榜，按轮次查看比赛，按球队查看比赛，查看射手榜，查看自己球阵容，查看自己球队的进球数，查看自己球队的近期战绩，注册新球员
+
+查询功能：
+    findTeam, findPlayer, findUser, findFixture, findResult, fixturesByRound
+    fixturesByTeam, eventsByFixture, squadByTeam
+计算功能：
+    leagueTable
+    teamStatistic
+    headToHeadPoints
+    teamForm
+    playerGoals
+    topScorers
+    scoreFromEvents
+command：
+    registerPlayer
+    recordResult
+    startNewSeason
+
+
+业务约束：积分榜排序、近期战绩、比赛事件得分情况处理、球员的球号唯一、
+

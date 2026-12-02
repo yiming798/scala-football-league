@@ -1,0 +1,5 @@
+package calculation
+
+object LegueTable {
+
+}
