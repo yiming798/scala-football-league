@@ -19,5 +19,6 @@ enum LeagueError:
   case InvalidPosition(position: String)
   case InvalidFixtureStatus(text: String)
   case InvalidEvent(text: String)
-
+  case InvalidFieldCount(expected: Int, actual: Int)
+  case FileReadError(path: String, message: String)
 

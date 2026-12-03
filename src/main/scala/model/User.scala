@@ -17,4 +17,5 @@ object User:
   def create(id: UserId, name: String, role: Role, team: Option[TeamId], passwordHash: String): Either[validation.LeagueError, User] =
     validRoleTeam(role, team).map(
       _ => new User(id, name, role, team, passwordHash)
+      
     )
