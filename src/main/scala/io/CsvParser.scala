@@ -23,7 +23,11 @@ object CsvParser {
     Try(LocalDateTime.parse(dateTime)).toOption.toRight(LeagueError.InvalidDateTime(dateTime))
 
   def parseRole(role: String): Either[LeagueError, model.Role] =
-    Try(Role.valueOf(role)).toOption.toRight(LeagueError.InvalidRole(role))
+    role match
+      case "Administrator" | "Admin" => Right(Role.Admin)
+      case "TeamManager" | "Manager" => Right(Role.Manager)
+      case "Referee" => Right(Role.Referee)
+      case _ => Left(LeagueError.InvalidRole(role))
 
   def parsePosition(position: String): Either[LeagueError, model.Position] =
     Try(model.Position.valueOf(position)).toOption.toRight(LeagueError.InvalidPosition(position))
@@ -40,24 +44,33 @@ object CsvParser {
   def validFieldCount(fields: Array[String], expected: Int): Either[LeagueError,Unit] =
     if fields.length == expected then Right(())
     else Left(LeagueError.InvalidFieldCount(expected, fields.length))
-  // def fileReadError
+
+  private def requiredFields(fields: String*): Either[LeagueError, Unit] =
+    Either.cond(
+      fields.forall(field => !field.isBlank && !field.exists(c => c == '\r' || c == '\n' || c == '\u0000')),
+      (),
+      LeagueError.InvalidInput("Required CSV fields must not be blank or contain line breaks/control characters")
+    )
 
   def parseTeam(line: String): Either[LeagueError, Team] =
     val fields = splitLine(line)
 
     for{
       _ <- validFieldCount(fields, 4)
+      _ <- requiredFields(fields*)
       id = TeamId(fields(0))
       name = fields(1)
       homeGround = fields(2)
       founded <- parseInt(fields(3))
-    }yield Team(id, name, homeGround, founded)
+      team <- Team.create(id, name, homeGround, founded)
+    }yield team
 
   def parsePlayer(line: String): Either[LeagueError, Player] =
     val fields = splitLine(line)
 
     for{
       _ <- validFieldCount(fields, 6)
+      _ <- requiredFields(fields*)
       playerId = PlayerId(fields(0))
       teamId = TeamId(fields(1))
       name = fields(2)
@@ -72,6 +85,7 @@ object CsvParser {
 
     for{
       _ <- validFieldCount(fields, 7)
+      _ <- requiredFields(fields*)
       fixtureId = FixtureId(fields(0))
       round <- parseInt(fields(1))
       kickOff <- parseDateTime(fields(2))
@@ -87,6 +101,8 @@ object CsvParser {
 
     for{
       _ <- validFieldCount(fields, 5)
+      _ <- requiredFields(fields(0), fields(1), fields(2), fields(4))
+      _ <- if fields(3).isEmpty then Right(()) else requiredFields(fields(3))
       userId = UserId(fields(0))
       name = fields(1)
       role <- parseRole(fields(2))
@@ -100,6 +116,7 @@ object CsvParser {
 
     for{
       _ <- validFieldCount(fields, 5)
+      _ <- requiredFields(fields*)
       fixtureId = FixtureId(fields(0))
       time <- parseInt(fields(1))
       teamId = TeamId(fields(2))
@@ -113,6 +130,7 @@ object CsvParser {
     
     for{
       _ <- validFieldCount(fields, 5)
+      _ <- requiredFields(fields*)
       fixtureId = FixtureId(fields(0))
       homeGoals <- parseInt(fields(1))
       awayGoals <- parseInt(fields(2))

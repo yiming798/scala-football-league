@@ -12,5 +12,11 @@ object MatchEvent:
 
 
   def create(id: FixtureId,minute: Int, teamId: TeamId, playerId: PlayerId, eventType: EventType): Either[LeagueError, MatchEvent] =
-    validMinute(minute).map(_ => new MatchEvent(id, minute, teamId, playerId, eventType))
+    for
+      _ <- Validation.fixtureId(id)
+      _ <- Validation.teamId(teamId)
+      _ <- Validation.playerId(playerId)
+      _ <- Validation.required(eventType, "Event type")
+      _ <- validMinute(minute)
+    yield new MatchEvent(id, minute, teamId, playerId, eventType)
     

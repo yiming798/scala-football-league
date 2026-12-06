@@ -1,9 +1,16 @@
 package validation
 
-import model.TeamId
-import model.Role
+import model._
 
 enum LeagueError:
+  case InvalidInput(message: String)
+  case PermissionDenied(message: String)
+  case InvalidOperation(message: String)
+  case FileWriteError(path: String, message: String)
+  case ScoreMismatch(fixtureId: FixtureId)
+  case DuplicateShirtNumber(teamId: TeamId, number: Int)
+  case SquadFull(teamId: TeamId)
+  // entity
   case InvalidPlayerNumber(number: Int)
   case InvalidMinute(minute: Int)
   case SameTeam(teamId: TeamId)
@@ -11,7 +18,7 @@ enum LeagueError:
   case InvalidScore(homeGoals: Int, awayGoals: Int)
   case InvalidRoleTeam(role: Role, teamId: Option[TeamId])
   
-  
+  //data
   case InvalidInt(text: String)
   case InvalidDate(date: String)
   case InvalidDateTime(dateTime: String)
@@ -22,3 +29,12 @@ enum LeagueError:
   case InvalidFieldCount(expected: Int, actual: Int)
   case FileReadError(path: String, message: String)
 
+  // core
+  case DuplicateId(entityName: String)
+  case UnknownId(entityName: String)
+  case InvalidReference(entityName: String, referenceName: String)
+  
+  case  InvalidRefereeRole	(fixtureId: FixtureId)	
+  case  InconsistentFixtureStatus	(fixtureId: FixtureId)	
+  case  InconsistentResultReferee	(fixtureId: FixtureId)	
+  case  InconsistentMatchEvent	(fixtureId: FixtureId)	

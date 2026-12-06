@@ -18,6 +18,11 @@ object Player:
   def create(
               playerId: PlayerId, teamId: TeamId, name: String, dateOfBirth: LocalDate,  position: Position, shirtNumber: Int
             ): Either[LeagueError, Player] =
-    validShirtNumber(shirtNumber).map(
-      _ => new Player(playerId, teamId, name, dateOfBirth, position, shirtNumber)
-    )
+    for
+      _ <- Validation.playerId(playerId)
+      _ <- Validation.teamId(teamId)
+      _ <- Validation.name(name)
+      _ <- Validation.date(dateOfBirth)
+      _ <- Validation.required(position, "Position")
+      _ <- validShirtNumber(shirtNumber)
+    yield new Player(playerId, teamId, name.trim, dateOfBirth, position, shirtNumber)

@@ -2,10 +2,12 @@ scalaVersion := "3.9.0"
 
 lazy val root = rootProject
   .settings(
-    name := "untitled",
+    name := "riverside-league",
+    Compile / mainClass := Some("Main"),
     libraryDependencies ++= Seq(
-      //You can add library dependencies here, for example,
-      //"org.scalatest" %% "scalatest" % "3.2.19" % Test,
-      //"org.scalameta" %% "munit" % "1.2.3" % Test
-    )
+      "com.outr" %% "scalapass" % "1.2.8",
+      "com.lihaoyi" %% "ujson" % "3.3.1",
+      "org.scalameta" %% "munit" % "1.0.2" % Test
+    ),
+    Test / parallelExecution := false
   )

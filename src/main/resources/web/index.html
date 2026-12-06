@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0C403A">
+  <meta name="description" content="The Riverside Amateur Football League workspace. Fixtures, results, standings and club management.">
+  <title>Riverside | League workspace</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div id="boot-screen" class="boot-screen" role="status" aria-live="polite">
+    <span class="loader" aria-hidden="true"></span>
+    <p>Connecting to Riverside…</p>
+  </div>
+
+  <section id="login-screen" class="login-screen" aria-labelledby="login-title" hidden>
+    <aside class="login-story" aria-label="Riverside Amateur Football League">
+      <a class="brand brand-light" href="/" aria-label="Riverside home">
+        <svg class="brand-mark" viewBox="0 0 48 56" fill="none" aria-hidden="true"><path d="M4 4h40v29c0 10-20 19-20 19S4 43 4 33V4Z" stroke="currentColor" stroke-width="2"/><path d="M13 16h14c10 0 10 12 0 12H13V16Zm0 12 19 13M13 38V16" stroke="currentColor" stroke-width="3"/><path d="M9 45c8-8 20 0 30-8" stroke="currentColor" stroke-width="2"/></svg>
+        <span><strong>RIVERSIDE</strong><small>AMATEUR FOOTBALL LEAGUE</small></span>
+      </a>
+      <div class="login-story-copy">
+        <span class="eyebrow light-eyebrow">THE GAME. THE COMMUNITY.</span>
+        <h1>Every match.<br>Every moment.<br>One league.</h1>
+        <p>Your home for the season. Keep up with the table, follow every fixture, and take care of your part of the game.</p>
+      </div>
+      <div class="football-pitch" aria-hidden="true"><div class="pitch-outline"><span class="pitch-halfway"></span><span class="pitch-circle"></span><span class="pitch-box pitch-box-left"></span><span class="pitch-box pitch-box-right"></span><span class="pitch-goal pitch-goal-left"></span><span class="pitch-goal pitch-goal-right"></span><span class="pitch-dot"></span></div></div>
+      <div class="login-story-footer"><span>LOCAL FOOTBALL. SHARED PASSION.</span><span class="river-lines" aria-hidden="true">≈</span></div>
+    </aside>
+    <main class="login-main" id="login-main">
+      <div class="login-card">
+        <div class="login-mobile-brand">RIVERSIDE <span>LEAGUE WORKSPACE</span></div>
+        <span class="eyebrow">WELCOME TO THE CLUB</span>
+        <h2 id="login-title">Sign in to your league</h2>
+        <p class="login-intro">The season starts here. Use your league account to continue.</p>
+        <div id="login-message" class="notice" role="alert" hidden></div>
+        <form id="login-form">
+          <fieldset id="login-fields" disabled>
+            <div class="field">
+              <label for="login-userId">User ID</label>
+              <input id="login-userId" name="userId" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="1024" required placeholder="Enter your user ID">
+            </div>
+            <div class="field">
+              <label for="login-password">Password</label>
+              <input id="login-password" name="password" type="password" autocomplete="current-password" maxlength="1024" required placeholder="Enter your password" aria-describedby="login-attempts">
+            </div>
+            <p id="login-attempts" class="field-help">Three unsuccessful sign-in attempts will lock this session.</p>
+            <button id="login-submit" class="button button-primary button-full" type="submit">Sign in <span aria-hidden="true">→</span></button>
+          </fieldset>
+        </form>
+        <div class="login-access-note"><span class="small-lock" aria-hidden="true"></span><p>One workspace for administrators, managers and referees. Your account determines your access.</p></div>
+        <p class="login-help">Need access? Contact your league administrator.</p>
+      </div>
+      <footer class="login-footer">Riverside Amateur Football League <span>League management, together.</span></footer>
+    </main>
+  </section>
+
+  <div id="app-shell" class="app-shell" hidden>
+    <button id="menu-backdrop" class="menu-backdrop" type="button" aria-label="Close navigation" hidden></button>
+    <aside id="sidebar" class="sidebar" aria-label="League navigation">
+      <div class="sidebar-brand-row">
+        <a class="brand" href="#overview" data-view="overview" aria-label="Riverside overview">
+          <svg class="brand-mark" viewBox="0 0 48 56" fill="none" aria-hidden="true"><path d="M4 4h40v29c0 10-20 19-20 19S4 43 4 33V4Z" stroke="currentColor" stroke-width="2"/><path d="M13 16h14c10 0 10 12 0 12H13V16Zm0 12 19 13M13 38V16" stroke="currentColor" stroke-width="3"/><path d="M9 45c8-8 20 0 30-8" stroke="currentColor" stroke-width="2"/></svg>
+          <span><strong>RIVERSIDE</strong><small>AMATEUR FOOTBALL LEAGUE</small></span>
+        </a>
+        <button id="menu-close" class="icon-button mobile-only" type="button" aria-label="Close navigation">×</button>
+      </div>
+      <div class="sidebar-season"><span class="season-dot" aria-hidden="true"></span><span id="sidebar-season">League workspace</span></div>
+      <nav id="main-navigation" aria-label="Main navigation"></nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-caption">BUILT AROUND THE GAME</div>
+        <div class="account-block"><span id="account-avatar" class="avatar" aria-hidden="true"></span><div><strong id="account-name"></strong><span id="account-role"></span></div></div>
+        <button id="logout-button" class="logout-button" type="button" data-action="logout" data-lock>Sign out <span aria-hidden="true">↗</span></button>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-location"><button id="menu-toggle" class="icon-button mobile-only" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="topbar-league">League workspace</span><span class="breadcrumb-divider" aria-hidden="true">/</span><span id="current-view-label">Overview</span></div>
+        <div class="topbar-tools"><span id="topbar-season" class="season-label"></span><button id="refresh-button" class="icon-button" type="button" aria-label="Refresh league data" title="Refresh league data" data-action="refresh" data-lock><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1"/></svg></button></div>
+      </header>
+      <main id="main-content" class="main-content" tabindex="-1">
+        <div id="global-notice" class="notice" role="status" aria-live="polite" hidden></div>
+        <div id="view-content"></div>
+      </main>
+      <footer class="workspace-footer"><span>Riverside Amateur Football League</span><span id="workspace-footer-note">Every fixture. Every club.</span></footer>
+    </div>
+  </div>
+
+  <dialog id="match-dialog" class="match-dialog" aria-labelledby="dialog-title">
+    <div id="dialog-content"></div>
+  </dialog>
+  <div id="announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+  <noscript><div class="noscript-notice">JavaScript is required to use the league workspace. Enable JavaScript and reload this page.</div></noscript>
+</body>
+</html>

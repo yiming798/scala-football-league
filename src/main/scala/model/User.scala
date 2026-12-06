@@ -15,7 +15,12 @@ object User:
     )
   
   def create(id: UserId, name: String, role: Role, team: Option[TeamId], passwordHash: String): Either[validation.LeagueError, User] =
-    validRoleTeam(role, team).map(
-      _ => new User(id, name, role, team, passwordHash)
-      
-    )
+    for
+      _ <- Validation.userId(id)
+      _ <- Validation.name(name)
+      _ <- Validation.required(role, "Role")
+      _ <- Validation.required(team, "Optional team")
+      _ <- Validation.all(team)(Validation.teamId)
+      _ <- validRoleTeam(role, team)
+      _ <- Validation.text(passwordHash, "Password hash", allowCommas = true)
+    yield new User(id, name.trim, role, team, passwordHash)

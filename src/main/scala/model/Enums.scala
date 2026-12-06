@@ -19,5 +19,6 @@ enum EventType:
   case OwnGoal
   case Goal
   case PenaltyGoal
-  
-  
+
+enum MatchOutcome:
+  case Win, Draw, Loss

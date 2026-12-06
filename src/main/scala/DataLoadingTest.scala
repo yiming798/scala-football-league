@@ -3,7 +3,7 @@ import io.DataLoader
 
 @main def dataLoadingTest(): Unit =
 
-  val result = DataLoader.readLines("data/teaams.csv")
+  val result = DataLoader.readLines("data/teams.csv")
 
   result match
     case scala.util.Success(lines) =>

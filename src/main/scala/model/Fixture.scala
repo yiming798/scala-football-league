@@ -1,7 +1,7 @@
 package model
 
 import java.time.LocalDateTime
-import validation.LeagueError
+import validation.{LeagueError, Validation}
 import validation.LeagueError.{InvalidRound, SameTeam}
 
 case class Fixture private (id: FixtureId, round: Int, kickOff: LocalDateTime, homeTeamId: TeamId, awayTeamId:TeamId, refereeId: UserId, status: FixtureStatus)
@@ -15,9 +15,14 @@ object Fixture:
     else Right(())
     
   def create(id: FixtureId, round: Int, kickOff: LocalDateTime, homeTeamId: TeamId, awayTeamId:TeamId, refereeId: UserId, status: FixtureStatus):Either[LeagueError, Fixture] =
-    for{
+    for
+      _ <- Validation.fixtureId(id)
+      _ <- Validation.teamId(homeTeamId)
+      _ <- Validation.teamId(awayTeamId)
+      _ <- Validation.userId(refereeId)
+      _ <- Validation.dateTime(kickOff)
+      _ <- Validation.required(status, "Fixture status")
       _ <- validRound(round)
       _ <- validDifferentTeams(homeTeamId, awayTeamId)
-    }
     yield new Fixture(id, round, kickOff, homeTeamId, awayTeamId, refereeId, status)
         

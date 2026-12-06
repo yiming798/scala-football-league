@@ -13,6 +13,9 @@ object Result:
 
 
   def create(id: FixtureId, homeGoals: Int, awayGoals: Int, recordedBy: UserId, time: LocalDateTime): Either[LeagueError, Result] =
-    validScore(homeGoals, awayGoals).map(
-      _ => new Result(id, homeGoals, awayGoals, recordedBy, time)
-    )
+    for
+      _ <- Validation.fixtureId(id)
+      _ <- Validation.userId(recordedBy)
+      _ <- Validation.dateTime(time)
+      _ <- validScore(homeGoals, awayGoals)
+    yield new Result(id, homeGoals, awayGoals, recordedBy, time)
