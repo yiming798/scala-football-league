@@ -1,241 +1,75 @@
-
+import CheckReport.{Check, Group}
+import java.time.{LocalDate, LocalDateTime}
 import model.*
 import validation.*
-import java.time.{LocalDate, LocalDateTime}
 
-@main def validationTest(): Unit =
+/** Boundary checks for the smart constructors that guard every model entity. */
+object ValidationChecks:
+  private val homeTeam = TeamId("T001")
+  private val awayTeam = TeamId("T002")
+  private val playerId = PlayerId("P0001")
+  private val fixtureId = FixtureId("F001")
+  private val refereeId = UserId("R001")
+  private val managerId = UserId("M001")
+  private val dateOfBirth = LocalDate.parse("2005-06-15")
+  private val kickOff = LocalDateTime.parse("2026-10-31T15:00")
+  private val recordedAt = LocalDateTime.parse("2026-10-31T17:00")
 
-  // ==============================
-  // Common Test Data
-  // ==============================
-
-  val team1 = TeamId("T001")
-  val team2 = TeamId("T002")
-  val playerId = PlayerId("P0001")
-  val fixtureId = FixtureId("F001")
-  val refereeId = UserId("R001")
-  val managerId = UserId("M001")
-
-  val dateOfBirth = LocalDate.parse("2005-06-15")
-  val kickOff = LocalDateTime.parse("2026-10-31T15:00")
-  val recordedAt = LocalDateTime.parse("2026-10-31T17:00")
-
-  var passed = 0
-  var failed = 0
-
-  def check[A](
-                name: String,
-                result: Either[LeagueError, A],
-                expectedRight: Boolean
-              ): Unit =
-    if result.isRight == expectedRight then
-      passed += 1
-      println(s"[PASS] $name: $result")
-    else
-      failed += 1
-      println(s"[FAIL] $name: $result")
-
-
-  // ==============================
-  // 1. Player Tests (4)
-  // ==============================
-
-  println("\n===== Player Tests =====")
-
-  List(0, 1, 99, 100).foreach { number =>
-
-    val result = Player.create(
-      playerId,
-      team1,
-      "Test Player",
-      dateOfBirth,
-      Position.Forward,
-      number
-    )
-
-    check(
-      s"Shirt number = $number",
-      result,
-      number >= 1 && number <= 99
-    )
-  }
-
-
-  // ==============================
-  // 2. MatchEvent Tests (4)
-  // ==============================
-
-  println("\n===== MatchEvent Tests =====")
-
-  List(0, 1, 90, 91).foreach { minute =>
-
-    val result = MatchEvent.create(
-      fixtureId,
-      minute,
-      team1,
-      playerId,
-      EventType.Goal
-    )
-
-    check(
-      s"Minute = $minute",
-      result,
-      minute >= 1 && minute <= 90
-    )
-  }
-
-
-  // ==============================
-  // 3. Fixture Round Tests (4)
-  // ==============================
-
-  println("\n===== Fixture Round Tests =====")
-
-  List(0, 1, 18, 19).foreach { round =>
-
-    val result = Fixture.create(
-      fixtureId,
-      round,
-      kickOff,
-      team1,
-      team2,
-      refereeId,
-      FixtureStatus.Scheduled
-    )
-
-    check(
-      s"Round = $round",
-      result,
-      round >= 1 && round <= 18
-    )
-  }
-
-
-  // ==============================
-  // 4. Result Tests (4)
-  // ==============================
-
-  println("\n===== Result Tests =====")
-
-  List(
-    (-1, 2),
-    (2, -1),
-    (0, 0),
-    (2, 1)
-  ).foreach { case (home, away) =>
-
-    val result = Result.create(
-      fixtureId,
-      home,
-      away,
-      refereeId,
-      recordedAt
-    )
-
-    check(
-      s"Score = $home : $away",
-      result,
-      home >= 0 && away >= 0
-    )
-  }
-
-
-  // ==============================
-  // 5. User Tests (6)
-  // ==============================
-
-  println("\n===== User Tests =====")
-
-  val userCases = List(
-    (Role.Manager, Some(team1), true),
-    (Role.Manager, None, false),
-    (Role.Referee, Some(team1), false),
-    (Role.Referee, None, true),
-    (Role.Admin, Some(team1), false),
-    (Role.Admin, None, true)
+  def groups: List[Group] = List(
+    "Player Tests" -> shirtNumbers,
+    "MatchEvent Tests" -> eventMinutes,
+    "Fixture Round Tests" -> fixtureRounds,
+    "Result Tests" -> scores,
+    "User Tests" -> userTeams,
+    "Fixture Team Tests" -> fixtureTeams
   )
 
-  userCases.foreach { case (role, team, expected) =>
+  private def outcome[A](name: String, result: Either[LeagueError, A], expectedRight: Boolean): Check =
+    (s"$name: $result", result.isRight == expectedRight)
 
-    val result = User.create(
-      managerId,
-      "Test User",
-      role,
-      team,
-      "test-password-hash"
-    )
+  private def fixture(round: Int, home: TeamId, away: TeamId): Either[LeagueError, Fixture] =
+    Fixture.create(fixtureId, round, kickOff, home, away, refereeId, FixtureStatus.Scheduled)
 
-    check(
-      s"Role = $role, Team = $team",
-      result,
-      expected
-    )
-  }
+  private def shirtNumbers: List[Check] =
+    List(0, 1, 99, 100).map { number =>
+      val result = Player.create(playerId, homeTeam, "Test Player", dateOfBirth, Position.Forward, number)
+      outcome(s"Shirt number = $number", result, number >= 1 && number <= 99)
+    }
 
+  private def eventMinutes: List[Check] =
+    List(0, 1, 90, 91).map { minute =>
+      val result = MatchEvent.create(fixtureId, minute, homeTeam, playerId, EventType.Goal)
+      outcome(s"Minute = $minute", result, minute >= 1 && minute <= 90)
+    }
 
-  // ==============================
-  // 6. Fixture Team Tests (3)
-  // ==============================
+  private def fixtureRounds: List[Check] =
+    List(0, 1, 18, 19).map { round =>
+      outcome(s"Round = $round", fixture(round, homeTeam, awayTeam), round >= 1 && round <= 18)
+    }
 
-  println("\n===== Fixture Team Tests =====")
+  private def scores: List[Check] =
+    List((-1, 2), (2, -1), (0, 0), (2, 1)).map { case (home, away) =>
+      val result = Result.create(fixtureId, home, away, refereeId, recordedAt)
+      outcome(s"Score = $home : $away", result, home >= 0 && away >= 0)
+    }
 
-  check(
-    "Different teams",
-    Fixture.create(
-      fixtureId,
-      1,
-      kickOff,
-      team1,
-      team2,
-      refereeId,
-      FixtureStatus.Scheduled
-    ),
-    true
+  private def userTeams: List[Check] =
+    List(
+      (Role.Manager, Some(homeTeam), true),
+      (Role.Manager, None, false),
+      (Role.Referee, Some(homeTeam), false),
+      (Role.Referee, None, true),
+      (Role.Admin, Some(homeTeam), false),
+      (Role.Admin, None, true)
+    ).map { case (role, team, expected) =>
+      val result = User.create(managerId, "Test User", role, team, "test-password-hash")
+      outcome(s"Role = $role, Team = $team", result, expected)
+    }
+
+  private def fixtureTeams: List[Check] = List(
+    outcome("Different teams", fixture(1, homeTeam, awayTeam), true),
+    outcome("Same home and away team", fixture(1, homeTeam, homeTeam), false),
+    outcome("Invalid round and same teams - fail fast", fixture(0, homeTeam, homeTeam), false)
   )
 
-  check(
-    "Same home and away team",
-    Fixture.create(
-      fixtureId,
-      1,
-      kickOff,
-      team1,
-      team1,
-      refereeId,
-      FixtureStatus.Scheduled
-    ),
-    false
-  )
-
-  val multipleErrors = Fixture.create(
-    fixtureId,
-    0,
-    kickOff,
-    team1,
-    team1,
-    refereeId,
-    FixtureStatus.Scheduled
-  )
-
-  check(
-    "Invalid round and same teams - fail fast",
-    multipleErrors,
-    false
-  )
-
-  println(s"First error returned: $multipleErrors")
-
-
-  // ==============================
-  // Test Summary
-  // ==============================
-
-  println("\n==============================")
-  println("     VALIDATION TEST SUMMARY")
-  println("==============================")
-  println(s"Total:  ${passed + failed}")
-  println(s"Passed: $passed")
-  println(s"Failed: $failed")
-  println("==============================")
-
-  assert(failed == 0, s"$failed validation tests failed")
+@main def validationTest(): Unit = CheckReport.run("VALIDATION", ValidationChecks.groups)

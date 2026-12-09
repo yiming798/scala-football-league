@@ -4,7 +4,7 @@ A Scala 3 coursework application for a ten-team amateur football league. The imm
 
 ## Requirements
 
-- JDK 25 (tested with OpenJDK 25.0.1).
+- JDK 17 or newer (verified on macOS arm64 with Java 17.0.14 and previously on Windows with OpenJDK 25.0.1).
 - sbt 2.1.2, pinned in `project/build.properties`.
 - Scala 3.9.0, selected automatically by sbt.
 - An internet connection for the first dependency download. Application operation thereafter does not require an online service.
@@ -15,7 +15,7 @@ There is no Node.js, Docker, database or frontend build requirement. Authenticat
 
 1. Extract the project to a writable directory.
 2. Open its `build.sbt` as an sbt project in IntelliJ IDEA with the Scala plugin installed.
-3. Select JDK 25 for both the project SDK and sbt JVM, and allow dependency import to finish.
+3. Select JDK 17 or newer for both the project SDK and sbt JVM, and allow dependency import to finish.
 4. Run the `Main` object with the project root as its working directory. Use `--cli` for the console or `--web` for the browser interface.
 5. Alternatively, enter the commands below in the sbt shell, without the leading `sbt` executable.
 
@@ -92,7 +92,7 @@ The suites cover:
 
 `LegacySuite` also runs the four original standalone assertion programs as ordinary tests. They remain available with `runMain csvParserTest`, `runMain entityParserTest`, `runMain validationTest` and `runMain dataLoaderTest` for comparison with the original coursework exercises. `dataLoadingTest` is a simple loading demonstration, not the application entry point.
 
-The tests never update the supplied `data` directory. See `IMPLEMENTATION_STATUS.md` for actual execution results and browser verification coverage.
+The tests never update the supplied `data` directory. Optional frontend state tests use Node.js 20 or newer, with no package installation: `node --test src/test/web.test.cjs`. They exercise navigation, session refresh, password visibility and uncertain-save draft recovery with a small DOM test double; they do not replace interactive browser or responsive visual checks. Node.js is not required to run the application or Scala suites. See `IMPLEMENTATION_STATUS.md` for actual execution results and browser verification coverage.
 
 ## Package structure and functional design
 

@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0C403A">
+  <meta name="theme-color" content="#102f28">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 56'%3E%3Cpath fill='%23102f28' d='M4 4h40v29c0 10-20 19-20 19S4 43 4 33V4Z'/%3E%3Cpath fill='none' stroke='%23d9f49b' stroke-width='3' d='M14 39V16h12c10 0 10 12 0 12H14l19 13'/%3E%3C/svg%3E">
   <meta name="description" content="The Riverside Amateur Football League workspace. Fixtures, results, standings and club management.">
   <title>Riverside | League workspace</title>
   <link rel="stylesheet" href="/styles.css">
@@ -23,10 +24,11 @@
         <span><strong>RIVERSIDE</strong><small>AMATEUR FOOTBALL LEAGUE</small></span>
       </a>
       <div class="login-story-copy">
-        <span class="eyebrow light-eyebrow">THE GAME. THE COMMUNITY.</span>
-        <h1>Every match.<br>Every moment.<br>One league.</h1>
-        <p>Your home for the season. Keep up with the table, follow every fixture, and take care of your part of the game.</p>
+        <span class="login-edition">THE RIVERSIDE MATCHDAY</span>
+        <h1>A local game.<br>A league of<br>our own.</h1>
+        <p>From the first whistle to the final table. A little closer to your club, every matchday.</p>
       </div>
+      <div class="login-story-caption"><span>THE BEAUTIFUL GAME, CLOSER TO HOME.</span><span>RIVERSIDE / MATCHDAY</span></div>
       <div class="football-pitch" aria-hidden="true"><div class="pitch-outline"><span class="pitch-halfway"></span><span class="pitch-circle"></span><span class="pitch-box pitch-box-left"></span><span class="pitch-box pitch-box-right"></span><span class="pitch-goal pitch-goal-left"></span><span class="pitch-goal pitch-goal-right"></span><span class="pitch-dot"></span></div></div>
       <div class="login-story-footer"><span>LOCAL FOOTBALL. SHARED PASSION.</span><span class="river-lines" aria-hidden="true">≈</span></div>
     </aside>
@@ -45,7 +47,7 @@
             </div>
             <div class="field">
               <label for="login-password">Password</label>
-              <input id="login-password" name="password" type="password" autocomplete="current-password" maxlength="1024" required placeholder="Enter your password" aria-describedby="login-attempts">
+              <div class="login-password-wrap"><input id="login-password" name="password" type="password" autocomplete="current-password" maxlength="1024" required placeholder="Enter your password" aria-describedby="login-attempts"><button id="password-toggle" class="password-toggle icon-button" type="button" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
             </div>
             <p id="login-attempts" class="field-help">Three unsuccessful sign-in attempts will lock this session.</p>
             <button id="login-submit" class="button button-primary button-full" type="submit">Sign in <span aria-hidden="true">→</span></button>

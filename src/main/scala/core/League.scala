@@ -5,6 +5,7 @@ import calculation.{FixtureGenerator, GoalStatistics, LeagueTable, TeamForm}
 import model.*
 import validation.{LeagueError, Validation}
 
+/** The immutable state of the whole league; every query is derived and every change returns a new League. */
 case class League(
   players: Map[PlayerId, Player],
   teams: Map[TeamId, Team],
@@ -150,51 +151,92 @@ case class League(
       league <- League.fromRecords(players.values.toList, teams.values.toList, generated, users.values.toList, Nil, Nil)
     yield league
 
+/** Builds a League from loaded records and owns the checks that keep those records consistent. */
 object League:
   def fromRecords(
-    _players: List[Player],
-    _teams: List[Team],
-    _fixtures: List[Fixture],
-    _users: List[User],
-    _results: List[Result],
-    _events: List[MatchEvent]
+    playerRecords: List[Player],
+    teamRecords: List[Team],
+    fixtureRecords: List[Fixture],
+    userRecords: List[User],
+    resultRecords: List[Result],
+    eventRecords: List[MatchEvent]
   ): Either[LeagueError, League] =
     for
-      _ <- Validation.all(_players)(p => Player.create(p.playerId, p.teamId, p.name, p.dateOfBirth, p.position, p.shirtNumber))
-      _ <- Validation.all(_teams)(t => Team.create(t.id, t.name, t.homeGround, t.foundedYear))
-      _ <- Validation.all(_fixtures)(f => Fixture.create(f.id, f.round, f.kickOff, f.homeTeamId, f.awayTeamId, f.refereeId, f.status))
-      _ <- Validation.all(_users)(u => User.create(u.id, u.name, u.role, u.team, u.passwordHash))
-      _ <- Validation.all(_results)(r => Result.create(r.id, r.homeGoals, r.awayGoals, r.recordedBy, r.time))
-      _ <- Validation.all(_events)(e => MatchEvent.create(e.id, e.minute, e.teamId, e.playerId, e.eventType))
-      _ <- validateUniqueIds(_players, _.playerId, "Player")
-      _ <- validateUniqueIds(_teams, _.id, "Team")
-      _ <- validateUniqueIds(_fixtures, _.id, "Fixture")
-      _ <- validateUniqueIds(_users, _.id, "User")
-      _ <- validateUniqueIds(_results, _.id, "Result")
-      players = _players.map(p => p.playerId -> p).toMap
-      teams = _teams.map(t => t.id -> t).toMap
-      fixtures = _fixtures.map(f => f.id -> f).toMap
-      users = _users.map(u => u.id -> u).toMap
-      results = _results.map(r => r.id -> r).toMap
-      events = _events.groupBy(_.id)
-      _ <- validatePlayerReferences(players, teams)
-      _ <- validateUserReferences(users, teams)
-      _ <- validateFixtureReferences(fixtures, teams, users)
-      _ <- validateResultReferences(results, fixtures, users)
-      _ <- validateEventReferences(events, fixtures, teams, players)
-      _ <- validateSquads(_players)
-      _ <- validateRefereeRoles(fixtures, users)
-      _ <- validateFixtureStatus(fixtures, results)
-      _ <- validateResultReferees(results, fixtures)
-      _ <- validateEventConsistency(events, fixtures, players)
-      _ <- Validation.all(_results) { result =>
-        val fixture = fixtures(result.id)
-        for
-          _ <- validateResultTime(result, fixture)
-          _ <- validateScore(result, fixture, events.getOrElse(result.id, Nil))
-        yield ()
-      }
-    yield League(players, teams, fixtures, users, results, events)
+      _ <- validateFields(playerRecords, teamRecords, fixtureRecords, userRecords, resultRecords, eventRecords)
+      _ <- validateIdentifiers(playerRecords, teamRecords, fixtureRecords, userRecords, resultRecords)
+      league = League(
+        playerRecords.map(player => player.playerId -> player).toMap,
+        teamRecords.map(team => team.id -> team).toMap,
+        fixtureRecords.map(fixture => fixture.id -> fixture).toMap,
+        userRecords.map(user => user.id -> user).toMap,
+        resultRecords.map(result => result.id -> result).toMap,
+        eventRecords.groupBy(_.id)
+      )
+      _ <- validateReferences(league)
+      _ <- validateSquads(playerRecords)
+      _ <- validateConsistency(league)
+      _ <- validateRecordedResults(resultRecords, league)
+    yield league
+
+  private def validateFields(
+    players: List[Player],
+    teams: List[Team],
+    fixtures: List[Fixture],
+    users: List[User],
+    results: List[Result],
+    events: List[MatchEvent]
+  ): Either[LeagueError, Unit] =
+    for
+      _ <- Validation.all(players)(p =>
+        Player.create(p.playerId, p.teamId, p.name, p.dateOfBirth, p.position, p.shirtNumber))
+      _ <- Validation.all(teams)(t => Team.create(t.id, t.name, t.homeGround, t.foundedYear))
+      _ <- Validation.all(fixtures)(f =>
+        Fixture.create(f.id, f.round, f.kickOff, f.homeTeamId, f.awayTeamId, f.refereeId, f.status))
+      _ <- Validation.all(users)(u => User.create(u.id, u.name, u.role, u.team, u.passwordHash))
+      _ <- Validation.all(results)(r => Result.create(r.id, r.homeGoals, r.awayGoals, r.recordedBy, r.time))
+      _ <- Validation.all(events)(e => MatchEvent.create(e.id, e.minute, e.teamId, e.playerId, e.eventType))
+    yield ()
+
+  private def validateIdentifiers(
+    players: List[Player],
+    teams: List[Team],
+    fixtures: List[Fixture],
+    users: List[User],
+    results: List[Result]
+  ): Either[LeagueError, Unit] =
+    for
+      _ <- validateUniqueIds(players, _.playerId, "Player")
+      _ <- validateUniqueIds(teams, _.id, "Team")
+      _ <- validateUniqueIds(fixtures, _.id, "Fixture")
+      _ <- validateUniqueIds(users, _.id, "User")
+      _ <- validateUniqueIds(results, _.id, "Result")
+    yield ()
+
+  private def validateReferences(league: League): Either[LeagueError, Unit] =
+    for
+      _ <- validatePlayerReferences(league.players, league.teams)
+      _ <- validateUserReferences(league.users, league.teams)
+      _ <- validateFixtureReferences(league.fixtures, league.teams, league.users)
+      _ <- validateResultReferences(league.results, league.fixtures, league.users)
+      _ <- validateEventReferences(league.events, league.fixtures, league.teams, league.players)
+    yield ()
+
+  private def validateConsistency(league: League): Either[LeagueError, Unit] =
+    for
+      _ <- validateRefereeRoles(league.fixtures, league.users)
+      _ <- validateFixtureStatus(league.fixtures, league.results)
+      _ <- validateResultReferees(league.results, league.fixtures)
+      _ <- validateEventConsistency(league.events, league.fixtures, league.players)
+    yield ()
+
+  private def validateRecordedResults(results: List[Result], league: League): Either[LeagueError, Unit] =
+    Validation.all(results) { result =>
+      val fixture = league.fixtures(result.id)
+      for
+        _ <- validateResultTime(result, fixture)
+        _ <- validateScore(result, fixture, league.findEvents(result.id))
+      yield ()
+    }
 
   private def validateUniqueIds[A, K](entities: List[A], getId: A => K, entityName: String): Either[LeagueError, Unit] =
     Either.cond(entities.map(getId).distinct.size == entities.size, (), LeagueError.DuplicateId(entityName))

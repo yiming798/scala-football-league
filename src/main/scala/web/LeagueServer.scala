@@ -57,7 +57,9 @@ final class LeagueServer private (application: Application, server: HttpServer, 
     (exchange.getRequestMethod, exchange.getRequestURI.getPath) match
       case ("GET", "/api/session") => respond(exchange, 200, sessionJson(session))
       case ("GET", "/api/state") => withActor(exchange, session) { actor =>
-        respond(exchange, 200, JsonViews.state(application.snapshot, actor, application.seasonName, application.now))
+        val state = JsonViews.state(application.snapshot, actor, application.seasonName, application.now)
+        state("csrfToken") = session.csrfToken
+        respond(exchange, 200, state)
       }
       case ("POST", path) =>
         if !sameOrigin(exchange) || !sessions.validCsrf(session,

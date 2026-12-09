@@ -135,6 +135,12 @@
         : 'Three unsuccessful sign-in attempts will lock this session.';
   }
 
+  function setPasswordVisible(visible) {
+    $('login-password').type = visible ? 'text' : 'password';
+    $('password-toggle').setAttribute('aria-pressed', String(visible));
+    $('password-toggle').setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+  }
+
   function showLogin(message = '', kind = 'error') {
     closeDialog();
     setMenu(false);
@@ -143,6 +149,7 @@
     $('app-shell').hidden = true;
     $('login-screen').hidden = false;
     $('login-password').value = '';
+    setPasswordVisible(false);
     document.querySelector('.skip-link').href = '#login-main';
     $('login-main').tabIndex = -1;
     document.title = 'Sign in | Riverside';
@@ -165,15 +172,25 @@
     $('main-navigation').innerHTML = `<div class="nav-section"><p class="nav-section-label">THE LEAGUE</p>${visible.filter((view) => !view.role).map(navLink).join('')}</div><div class="nav-section"><p class="nav-section-label">${roleLabel}</p>${visible.filter((view) => view.role).map(navLink).join('')}</div>`;
   }
 
+  function updateAccount() {
+    const user = model.session.user;
+    $('account-name').textContent = user.name;
+    $('account-role').textContent = user.role === 'Admin' ? 'League administrator' : user.role;
+    $('account-avatar').textContent = user.name.trim().split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase();
+  }
+
+  function applyLeagueState(data) {
+    model.data = data;
+    applySession({ user: data.user, csrfToken: data.csrfToken, attemptsRemaining: 3, locked: false });
+    updateAccount();
+  }
+
   function showApp() {
     $('boot-screen').hidden = true;
     $('login-screen').hidden = true;
     $('app-shell').hidden = false;
     document.querySelector('.skip-link').href = '#main-content';
-    const user = model.session.user;
-    $('account-name').textContent = user.name;
-    $('account-role').textContent = user.role === 'Admin' ? 'League administrator' : user.role;
-    $('account-avatar').textContent = user.name.trim().split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase();
+    updateAccount();
     model.view = normalizedView(window.location.hash.slice(1) || model.view);
     renderNavigation();
     updateSidebarAccess();
@@ -220,6 +237,7 @@
     if (!$('login-form').reportValidity()) return;
     model.loginBusy = true;
     $('login-password').value = '';
+    setPasswordVisible(false);
     loginMessage('');
     updateLoginState();
     try {
@@ -274,8 +292,7 @@
     $('view-content').setAttribute('aria-busy', 'true');
     $('view-content').innerHTML = loadingView();
     try {
-      model.data = await request('/api/state');
-      model.session.user = model.data.user;
+      applyLeagueState(await request('/api/state'));
       model.view = normalizedView(model.view);
       $('sidebar-season').textContent = `${model.data.seasonName} season`;
       $('topbar-season').textContent = `Season ${model.data.seasonName}`;
@@ -323,6 +340,7 @@
     setMenu(false);
     renderNavigation();
     renderView();
+    window.scrollTo(0, 0);
     focusPageHeading();
   }
 
@@ -421,13 +439,24 @@
     const numericHeading = (short, full) => `<th scope="col" class="numeric"><abbr title="${full}">${short}</abbr></th>`;
     return `<div class="table-scroll" tabindex="0" role="region" aria-label="${compact ? 'Leading teams' : 'League standings'}; scroll horizontally for all columns"><table class="data-table ${compact ? 'table-compact' : 'table-full'}"><caption class="sr-only">${e(model.data.seasonName)} league standings</caption><thead><tr><th scope="col">#</th><th scope="col">Club</th>${numericHeading('P', 'Played')}${compact ? '' : numericHeading('W', 'Won') + numericHeading('D', 'Drawn') + numericHeading('L', 'Lost') + numericHeading('GF', 'Goals for') + numericHeading('GA', 'Goals against')}${numericHeading('GD', 'Goal difference')}${numericHeading('Pts', 'Points')}<th scope="col">Form</th></tr></thead><tbody>${rows.map((row) => {
       const mine = row.teamId === model.session.user.teamId;
-      return `<tr${mine ? ' class="my-team"' : ''}><td class="rank${row.position === 1 ? ' rank-leading' : ''}">${e(row.position)}</td><td class="team-cell">${e(row.team)}${mine ? '<span class="you-label">YOU</span>' : ''}</td><td class="numeric">${e(row.played)}</td>${compact ? '' : `<td class="numeric">${e(row.won)}</td><td class="numeric">${e(row.drawn)}</td><td class="numeric">${e(row.lost)}</td><td class="numeric">${e(row.goalsFor)}</td><td class="numeric">${e(row.goalsAgainst)}</td>`}<td class="numeric">${e(row.goalDifference)}</td><td class="numeric points">${e(row.points)}</td><td>${formBadges(row.form)}</td></tr>`;
+      return `<tr${mine ? ' class="my-team"' : ''}><td class="rank${row.position === 1 ? ' rank-leading' : ''}">${e(row.position)}</td><td class="team-cell"><span class="club-identity">${clubBadge(row.teamId, row.team)}<span class="club-text">${e(row.team)}${mine ? '<span class="you-label">YOU</span>' : ''}</span></span></td><td class="numeric">${e(row.played)}</td>${compact ? '' : `<td class="numeric">${e(row.won)}</td><td class="numeric">${e(row.drawn)}</td><td class="numeric">${e(row.lost)}</td><td class="numeric">${e(row.goalsFor)}</td><td class="numeric">${e(row.goalsAgainst)}</td>`}<td class="numeric">${e(row.goalDifference)}</td><td class="numeric points">${e(row.points)}</td><td>${formBadges(row.form)}</td></tr>`;
     }).join('')}</tbody></table></div>`;
+  }
+
+  function clubBadge(teamId, name) {
+    const initials = String(name).trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase();
+    const color = [...String(teamId)].reduce((total, character) => total + character.charCodeAt(0), 0) % 6;
+    return `<span class="club-badge club-color-${color}" aria-hidden="true">${e(initials)}</span>`;
+  }
+
+  function matchSpotlight(fixture) {
+    if (!fixture) return '';
+    return `<button class="match-spotlight" type="button" data-match="${e(fixture.id)}" aria-label="Latest result: ${e(fixture.homeTeam)} ${e(fixture.homeGoals)} to ${e(fixture.awayGoals)} ${e(fixture.awayTeam)}. View match details"><span class="spotlight-meta"><strong>LATEST RESULT</strong><span>Round ${e(fixture.round)} · ${e(dateText(fixture.kickOff))}</span></span><span class="spotlight-match"><span class="spotlight-club">${clubBadge(fixture.homeTeamId, fixture.homeTeam)}<span>${e(fixture.homeTeam)}</span></span><span class="spotlight-score"><strong>${e(fixture.homeGoals)} <span>–</span> ${e(fixture.awayGoals)}</strong><small>FULL TIME</small></span><span class="spotlight-club">${clubBadge(fixture.awayTeamId, fixture.awayTeam)}<span>${e(fixture.awayTeam)}</span></span></span><span class="spotlight-link">View match details ${icon('arrow')}</span></button>`;
   }
 
   function compactMatch(fixture) {
     const played = fixture.status === 'Played';
-    return `<button class="compact-match" type="button" data-match="${e(fixture.id)}" aria-label="Match details: ${e(fixture.homeTeam)} versus ${e(fixture.awayTeam)}, ${e(dateText(fixture.kickOff))}"><span class="compact-match-meta"><span>Round ${e(fixture.round)} · ${e(dateText(fixture.kickOff))}</span><span class="${played ? 'badge badge-played' : ''}">${played ? 'Full time' : e(timeText(fixture.kickOff))}</span></span><span class="compact-team-row"><span>${e(fixture.homeTeam)}</span><strong>${played ? e(fixture.homeGoals) : '<span class="fixture-dash">—</span>'}</strong></span><span class="compact-team-row"><span>${e(fixture.awayTeam)}</span><strong>${played ? e(fixture.awayGoals) : '<span class="fixture-dash">—</span>'}</strong></span></button>`;
+    return `<button class="compact-match" type="button" data-match="${e(fixture.id)}" aria-label="Match details: ${e(fixture.homeTeam)} versus ${e(fixture.awayTeam)}, ${e(dateText(fixture.kickOff))}"><span class="compact-match-meta"><span>Round ${e(fixture.round)} · ${e(dateText(fixture.kickOff))}</span><span class="${played ? 'badge badge-played' : ''}">${played ? 'Full time' : e(timeText(fixture.kickOff))}</span></span><span class="compact-team-row"><span class="club-identity">${clubBadge(fixture.homeTeamId, fixture.homeTeam)}<span class="club-text">${e(fixture.homeTeam)}</span></span><strong>${played ? e(fixture.homeGoals) : '<span class="fixture-dash">—</span>'}</strong></span><span class="compact-team-row"><span class="club-identity">${clubBadge(fixture.awayTeamId, fixture.awayTeam)}<span class="club-text">${e(fixture.awayTeam)}</span></span><strong>${played ? e(fixture.awayGoals) : '<span class="fixture-dash">—</span>'}</strong></span></button>`;
   }
 
   function fixturePanel(title, fixtures, description, emptyDescription) {
@@ -454,7 +483,7 @@
       roleStrip = `<div class="role-strip"><div><strong>${ready} assigned ${ready === 1 ? 'match is' : 'matches are'} ready to record</strong><p>Enter the final score and goal events in your referee workspace.</p></div>${viewLink('referee', 'View assignments')}</div>`;
     }
     return `${pageHeading('League overview', `Welcome back, ${user.name}. Here is your league at a glance.`, roleAction)}
-      <section class="league-banner" aria-label="Current league season"><div class="league-banner-title">${brandMark}<div><h2>Riverside Amateur Football League</h2><p>${e(stats.teams)} clubs. One community. All season long.</p></div></div><div class="league-banner-side"><strong>${e(seasonName)}</strong><span>LEAGUE SEASON</span></div></section>
+      <div class="overview-hero"><section class="league-banner" aria-label="Current league season"><div class="league-banner-title">${brandMark}<div><h2>A local game.<br>A league of our own.</h2><p>${e(stats.teams)} clubs. One community. All season long.</p></div></div><div class="season-progress"><div class="season-progress-label"><strong>${e(seasonName)} SEASON</strong><span>${e(stats.played)} / ${e(stats.fixtures)} played</span></div><progress value="${e(stats.played)}" max="${e(stats.fixtures || 1)}" aria-label="Season matches completed">${e(stats.played)} of ${e(stats.fixtures)}</progress></div></section>${matchSpotlight(results[0])}</div>
       <div class="stats-grid">${statCard('Teams', stats.teams, 'Across the league', 'users')}${statCard('Fixtures', stats.fixtures, 'This season', 'calendar')}${statCard('Matches played', stats.played, 'Results recorded', 'check')}${statCard('Goals scored', stats.goals, 'Every goal counts', 'ball')}</div>
       ${roleStrip}<div class="dashboard-grid"><div class="stack"><section class="panel">${panelHeader('League standings', 'Leading five clubs', viewLink('table', 'Full table'))}${standingsTable(table.slice(0, 5), true)}<div class="panel-footer">${formLegend()}<span>Official league standings</span></div></section><section class="panel">${panelHeader('In the goals', 'Leading scorers this season', viewLink('scorers', 'All scorers'))}${scorerTable(scorers.slice(0, 3), true)}</section></div><div class="stack">${fixturePanel('Next scheduled', scheduled, 'Coming up on the fixture list', 'No scheduled fixtures are available.')}${fixturePanel('Latest results', results, 'The most recently played fixtures', 'Results will appear after a referee records a match.')}</div></div>`;
   }
@@ -572,7 +601,7 @@
     if (!fixture) return;
     const played = fixture.status === 'Played';
     const ground = model.data.teams.find((team) => team.id === fixture.homeTeamId)?.homeGround;
-    openDialog(`<div class="dialog-header"><div><span class="eyebrow">ROUND ${e(fixture.round)} · ${e(model.data.seasonName)}</span><h2 id="dialog-title">Match details</h2></div><button class="icon-button" type="button" data-action="close-dialog" aria-label="Close match details" autofocus>×</button></div><div class="dialog-body"><div class="match-scoreboard"><div><h3>${e(fixture.homeTeam)}</h3><span class="home-away">Home</span></div><div><div class="match-scoreline${played ? '' : ' time'}">${played ? `${e(fixture.homeGoals)} – ${e(fixture.awayGoals)}` : e(timeText(fixture.kickOff))}</div><span class="badge${played ? ' badge-played' : ''}">${played ? 'Full time' : e(fixture.status)}</span></div><div><h3>${e(fixture.awayTeam)}</h3><span class="home-away">Away</span></div></div><dl class="match-facts"><div><dt>Date</dt><dd>${e(dateText(fixture.kickOff, true))}</dd></div><div><dt>Kick-off</dt><dd>${e(timeText(fixture.kickOff))}</dd></div><div><dt>Referee</dt><dd>${e(fixture.referee)}</dd></div><div><dt>Ground</dt><dd>${e(ground || 'Not specified')}</dd></div></dl><h3 class="events-heading">Goal events</h3>${fixture.events.length ? `<ol class="event-list">${fixture.events.map((event) => `<li class="event-item"><span class="event-minute">${e(event.minute)}′</span>${icon('ball')}<div class="event-player"><strong>${e(event.player)}</strong><span>${e(event.team)}</span></div><span class="event-type">${e(eventLabel(event.eventType))}</span></li>`).join('')}</ol>` : `<div class="events-empty">${played ? 'No goal events recorded for this match.' : 'Goal events will appear when the result is recorded.'}</div>`}</div><div class="dialog-footer"><button class="button" type="button" data-action="close-dialog">Close</button>${canRecord(fixture) ? `<button class="button button-primary" type="button" data-record="${e(fixture.id)}">Record result ${icon('arrow')}</button>` : ''}</div>`);
+    openDialog(`<div class="dialog-header"><div><span class="eyebrow">ROUND ${e(fixture.round)} · ${e(model.data.seasonName)}</span><h2 id="dialog-title">Match details</h2></div><button class="icon-button" type="button" data-action="close-dialog" aria-label="Close match details" autofocus>×</button></div><div class="dialog-body"><div class="match-scoreboard"><div>${clubBadge(fixture.homeTeamId, fixture.homeTeam)}<h3>${e(fixture.homeTeam)}</h3><span class="home-away">Home</span></div><div><div class="match-scoreline${played ? '' : ' time'}">${played ? `${e(fixture.homeGoals)} – ${e(fixture.awayGoals)}` : e(timeText(fixture.kickOff))}</div><span class="badge${played ? ' badge-played' : ''}">${played ? 'Full time' : e(fixture.status)}</span></div><div>${clubBadge(fixture.awayTeamId, fixture.awayTeam)}<h3>${e(fixture.awayTeam)}</h3><span class="home-away">Away</span></div></div><dl class="match-facts"><div><dt>Date</dt><dd>${e(dateText(fixture.kickOff, true))}</dd></div><div><dt>Kick-off</dt><dd>${e(timeText(fixture.kickOff))}</dd></div><div><dt>Referee</dt><dd>${e(fixture.referee)}</dd></div><div><dt>Ground</dt><dd>${e(ground || 'Not specified')}</dd></div></dl><h3 class="events-heading">Goal events</h3>${fixture.events.length ? `<ol class="event-list">${fixture.events.map((event) => `<li class="event-item"><span class="event-minute">${e(event.minute)}′</span>${icon('ball')}<div class="event-player"><strong>${e(event.player)}</strong><span>${e(event.team)}</span></div><span class="event-type">${e(eventLabel(event.eventType))}</span></li>`).join('')}</ol>` : `<div class="events-empty">${played ? 'No goal events recorded for this match.' : 'Goal events will appear when the result is recorded.'}</div>`}</div><div class="dialog-footer"><button class="button" type="button" data-action="close-dialog">Close</button>${canRecord(fixture) ? `<button class="button button-primary" type="button" data-record="${e(fixture.id)}">Record result ${icon('arrow')}</button>` : ''}</div>`);
   }
 
   function openRecord(id) {
@@ -639,6 +668,7 @@
   async function writeData(form, endpoint, payload, successView) {
     if (model.busy || model.loading || form.dataset.uncertain === 'true') return;
     const errorBox = form.querySelector('.form-error');
+    const actorId = model.session.user.id;
     errorBox.hidden = true;
     setBusy(true, form);
     try {
@@ -658,6 +688,7 @@
         errorBox.innerHTML = `<p>${e(error.message)}</p>`;
         if (error.status === 0) {
           form.dataset.uncertain = 'true';
+          form.pendingSubmission = { endpoint, payload, actorId };
           errorBox.innerHTML += `<p>The save may have reached the server. Check the latest league data before submitting again.</p><button class="button button-small" type="button" data-check-save="${e(successView)}">Check saved data</button>`;
         } else if (error.status === 403 && /session token/i.test(error.message)) {
           errorBox.innerHTML += '<button class="button button-small" type="button" data-action="reconnect">Reconnect session</button>';
@@ -667,6 +698,48 @@
       }
     } finally {
       setBusy(false, form);
+    }
+  }
+
+  function submissionRecorded(endpoint, payload) {
+    if (endpoint === '/api/players') return model.data.squad.some((player) =>
+      ['teamId', 'name', 'dateOfBirth', 'position', 'shirtNumber'].every((key) => player[key] === payload[key]));
+    if (endpoint === '/api/results') return fixtureById(payload.fixtureId)?.status === 'Played';
+    return model.data.stats.played === 0 && model.data.fixtures.some((fixture) =>
+      fixture.round === 1 && fixture.kickOff.startsWith(`${payload.firstSaturday}T15:00`));
+  }
+
+  async function checkSavedData(form, successView) {
+    if (model.busy || !form.pendingSubmission) return;
+    const { endpoint, payload, actorId } = form.pendingSubmission;
+    const errorBox = form.querySelector('.form-error');
+    let destination = null;
+    let message = '';
+    setBusy(true, form);
+    try {
+      applyLeagueState(await request('/api/state'));
+      if (model.session.user.id !== actorId) {
+        destination = 'overview';
+        message = 'The signed-in account changed. No draft was resubmitted under the new account.';
+      } else if (submissionRecorded(endpoint, payload)) {
+        destination = successView;
+        message = 'A matching registration, recorded fixture or season is present. Review the latest saved records below.';
+      } else {
+        delete form.pendingSubmission;
+        form.dataset.uncertain = 'false';
+        errorBox.innerHTML = '<p>No corresponding saved change is visible yet. Your entries are preserved. Review them before retrying; the league will validate the submission again.</p>';
+        errorBox.focus();
+      }
+    } catch (error) {
+      if (error.status === 401) await recoverSession();
+      else errorBox.querySelector('p').textContent = `${error.message} Your entries are still preserved; try checking again.`;
+    } finally {
+      setBusy(false, form);
+    }
+    if (destination) {
+      closeDialog();
+      navigate(destination);
+      setNotice(message, 'warning');
     }
   }
 
@@ -738,6 +811,13 @@
   document.addEventListener('click', (event) => {
     const control = event.target.closest('button, a');
     if (!control) return;
+    if (control.matches('.skip-link')) {
+      event.preventDefault();
+      const main = $($('app-shell').hidden ? 'login-main' : 'main-content');
+      main.focus();
+      main.scrollIntoView({ block: 'start' });
+      return;
+    }
     if (control.hasAttribute('data-view')) {
       event.preventDefault();
       if (!model.busy && model.session?.user) navigate(control.dataset.view);
@@ -746,12 +826,8 @@
     if (control.hasAttribute('data-match')) return openMatch(control.dataset.match);
     if (control.hasAttribute('data-record')) return openRecord(control.dataset.record);
     if (control.hasAttribute('data-remove-event')) return removeEvent(control);
-    if (control.hasAttribute('data-check-save') && !model.busy) {
-      closeDialog();
-      model.view = normalizedView(control.dataset.checkSave);
-      history.replaceState(null, '', `#${model.view}`);
-      setNotice('Check the refreshed records to see whether your previous save completed.', 'warning');
-      void refreshState().then(focusPageHeading);
+    if (control.hasAttribute('data-check-save')) {
+      void checkSavedData(control.closest('form'), control.dataset.checkSave);
       return;
     }
     switch (control.dataset.action) {
@@ -830,6 +906,7 @@
     if (model.dialogTrigger?.isConnected) model.dialogTrigger.focus({ preventScroll: true });
     model.dialogTrigger = null;
   });
+  $('password-toggle').addEventListener('click', () => setPasswordVisible($('login-password').type === 'password'));
   $('menu-toggle').addEventListener('click', () => setMenu(!$('sidebar').classList.contains('is-open')));
   $('menu-close').addEventListener('click', () => { setMenu(false); $('menu-toggle').focus(); });
   $('menu-backdrop').addEventListener('click', () => { setMenu(false); $('menu-toggle').focus(); });

@@ -27,7 +27,7 @@ The authoritative source is COMP3038J Individual Assignment 2026 (seven pages), 
 |---|---|---|
 | Structure, modelling, functional objects | Existing model plus immutable command tests | Implemented; tests passed |
 | Pure calculations, higher-order functions | Exact PDF table, form/scorers and tie-break tests | Implemented; tests passed |
-| Errors, methods, robust input | Typed failures and boundary tests | Implemented; tests passed; some coordinator methods exceed 30 lines |
+| Errors, methods, robust input | Typed failures and boundary tests | Implemented; tests passed; all 342 methods are camelCase and at most 26 non-blank lines |
 | Menu, data, login | CLI, Argon2, HTTP, safe-save and restart tests | Passed; visual browser interaction pending |
 | Table, fixtures, scorers, squad | Real-data and CLI/API tests | Passed; browser interaction pending |
 | Registration and results | Role, ownership, limits, events and immutability tests | Implemented; tests passed |
@@ -75,10 +75,16 @@ The user's confirmed name and UCD student number have not been supplied. The rep
 - Real HTTP tests covered authentication/lockout, protected reads, CSRF/origin, manager/referee/admin commands, score events, archives and restart, all using temporary data copies.
 - `node --check src/main/resources/web/app.js`: passed. Actual root page and session endpoint return HTTP 200. Browser DOM shows the login screen; console reports no warnings/errors in that initial check.
 - Interactive browser clicks/screenshots are blocked by `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`; the user was asked to open the conversation's Browser panel. No visual or end-to-end browser success is claimed yet.
-- English README and a template-based, structurally checked DOCX review draft are saved. No identity was fabricated and no final PDF exported before confirmation.
-- Clean ZIP extraction/build verification is pending.
+- English README and a template-based DOCX appraisal are saved. The updated three-page review PDF covers all 19 criteria, extra credit, evidence and limitations; exported with Microsoft Word and visually checked for pagination. Confirmed name/UCD number are still required for submission-ready files.
+- macOS arm64 / Java 17.0.14: all 119 MUnit tests across seven suites and `run --check` passed after the follow-up fixes (WebSuite now has 13 tests). SHA-256 values for all seven original CSV files match those listed above.
+- Follow-up review repaired the skip link changing routes, stale account/CSRF state after another tab signs in, route changes retaining scroll position, and uncertain-save checks discarding unsaved player/result drafts. The state API now returns the current session token alongside its user.
+- `node --test src/test/web.test.cjs`: 10 dependency-free state tests pass with a DOM test double, including unsaved/saved registration and result recovery, failed checks, account changes, navigation and password visibility. This is not a visual browser test.
+- Web visual refinement uses the Quiet Workspace design skill: forest sidebar, warm canvas, accessible contrast, real-result spotlight, season progress, local club monograms, clearer tables/forms and a password-visibility control. No remote assets or extra runtime dependencies were added.
+- Revised Web resources load through the real Scala server; JavaScript syntax and HTML-structure checks pass. The in-app Browser currently reports a 0-by-0 native viewport, so revised interactive/responsive visual QA remains pending rather than being counted as passed.
+- Clean ZIP extraction/build verification is pending; the existing candidate ZIP predates the Mac visual refinement.
 
 ## Runtime limits
 
 Local, single-process use is intended. Multi-file CSV rollback handles ordinary failures but does not guarantee atomicity during power loss. Multiple processes should not share a writable data directory. Web sessions are in-memory; deployment/HTTPS/account provisioning are outside this coursework scope.
 
+- Method-length follow-up: `LeagueTable.teamStatistics` and `leagueTable`, `League.fromRecords` and the four stand-alone check programs were split into small named methods (shared `CheckReport` reporter; `LegacySuite` now asserts the 40/23/25/35 check counts). A scan of every `def` under `src` found 342 methods, all camelCase, the longest 26 non-blank lines. Re-run afterwards: 119 MUnit tests, `run --check`, `runMain dataLoaderTest` (35/35) and the 10 Node.js state tests all passed; original CSV files unchanged.

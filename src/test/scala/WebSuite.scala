@@ -124,6 +124,23 @@ class WebSuite extends munit.FunSuite:
     }
   }
 
+  test("state refresh supplies the current account token after another sign-in") {
+    withServer { (app, client, _) =>
+      login(client, role(app, Role.Manager))
+      val previousToken = client.get("/api/state")._2("csrfToken").str
+      assertEquals(client.post("/api/logout", Obj())._1, 200)
+      val referee = role(app, Role.Referee)
+      login(client, referee)
+      val (status, state) = client.get("/api/state")
+      assertEquals(status, 200)
+      assertEquals(state("user")("id").str, referee.id.value)
+      val currentToken = state("csrfToken").str
+      assert(currentToken.nonEmpty && currentToken != previousToken)
+      assertEquals(client.post("/api/logout", Obj(), Some(previousToken))._1, 403)
+      assertEquals(client.post("/api/logout", Obj(), Some(currentToken))._1, 200)
+    }
+  }
+
   test("manager registration is saved and survives application restart") {
     withServer { (app, client, root) =>
       val manager = role(app, Role.Manager)
